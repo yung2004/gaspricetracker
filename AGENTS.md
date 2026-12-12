@@ -127,6 +127,10 @@ public/data/richmond/*.csv  Copy served to the browser by Vite
   downgrade fails with `Playwright does not support chromium on ubuntu26.04-x64`.
   CI installs browsers with `npx playwright install --with-deps chromium`.
 - `dist/` is generated and gitignored; never hand-edit it.
+- CI runs Node.js 24 (`actions/setup-node@v7`, `actions/checkout@v7`). Both
+  action majors run on the `node24` Actions runtime, so do not downgrade them to
+  `@v4` — Node.js 20 is EOL (April 2026) and those majors emit deprecation
+  warnings / stop working.
 
 ## Gotchas
 
