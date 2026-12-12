@@ -1,16 +1,5 @@
-Generate using OpenCode
+This project provides a convenient way to monitor local gas prices in Richmond, BC.
 
-prompt
-```
-using python implements webpage script to extract gas prices from the page 
-https://www.gasbuddy.com/gasprices/british-columbia/richmond
+Gas price data is collected automatically from GasBuddy – Richmond, BC through a scheduled GitHub Actions workflow.
 
-print the capture time, gas prices and average price in csv format 
-
-use uv as package manager 
-```
-
-1) change the capture time in PST time zone, and save the 
-
-
-data/richmond/avgprc.csv 
+This project was created by AI (OpenCode) as an experimental exercise to explore and evaluate AI-assisted software development capabilities.
