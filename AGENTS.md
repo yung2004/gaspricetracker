@@ -41,7 +41,7 @@ public/data/richmond/*.csv  Copy served to the browser by Vite
 | Command | Purpose |
 |---|---|
 | `npm install` | Install Node deps |
-| `npx playwright install chromium` | Required before first scrape |
+| `npx playwright install chromium` | Required before first scrape (CI uses `--with-deps`) |
 | `npm run dev` | Vite dev server on http://localhost:3000 |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Preview built app |
@@ -122,6 +122,10 @@ public/data/richmond/*.csv  Copy served to the browser by Vite
 - `.github/workflows/scrape-and-deploy.yml` runs on `0 */2 * * *` (UTC) and
   manual dispatch: install -> Playwright -> scrape -> commit the 4 CSVs ->
   build -> `npm run deploy`. Requires the `GH_TOKEN` secret with push rights.
+- `ubuntu-latest` is Ubuntu 26.04. Playwright only supports Ubuntu 26.04 from
+  **1.61.0** onward, so keep `playwright` at `>=1.61` (currently `^1.66.0`); a
+  downgrade fails with `Playwright does not support chromium on ubuntu26.04-x64`.
+  CI installs browsers with `npx playwright install --with-deps chromium`.
 - `dist/` is generated and gitignored; never hand-edit it.
 
 ## Gotchas
