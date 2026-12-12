@@ -56,14 +56,17 @@ function parseDate(dateStr) {
   return new Date(guess - (asIfUtc - guess))
 }
 
+const DISPLAY_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIME_ZONE,
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit'
+})
+
 function formatDate(date) {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: TIME_ZONE,
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(date)
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''
+  return DISPLAY_FORMATTER.format(date)
 }
 
 function StatCard({ title, value, subtitle, icon, color, badge }) {
@@ -175,11 +178,12 @@ function App() {
 
   const vendorGroups = vendorsData.reduce((acc, row) => {
     const name = row['station name']
+    const capturedAt = parseDate(row['capture time'])
     if (!acc[name]) acc[name] = []
     acc[name].push({
-      date: parseDate(row['capture time']).getTime(),
+      date: capturedAt.getTime(),
       price: parseFloat(row.price),
-      time: formatDate(row['capture time'])
+      time: formatDate(capturedAt)
     })
     return acc
   }, {})
