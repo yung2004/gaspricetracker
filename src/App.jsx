@@ -24,20 +24,46 @@ async function fetchCSV(url) {
   return data
 }
 
+const TIME_ZONE = 'America/Vancouver'
+
+const TZ_PARTS = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23'
+})
+
+function zonedParts(date) {
+  const out = {}
+  for (const { type, value } of TZ_PARTS.formatToParts(date)) {
+    if (type !== 'literal') out[type] = Number(value)
+  }
+  return out
+}
+
+// Interpret a "YYYY-MM-DD HH:MM:SS" Vancouver wall time as a real instant
 function parseDate(dateStr) {
   const [date, time] = dateStr.split(' ')
-  const [year, month, day] = date.split('-')
-  const [hour, minute, second] = time.split(':')
-  return new Date(year, month - 1, day, hour, minute, second)
+  const [year, month, day] = date.split('-').map(Number)
+  const [hour, minute, second] = time.split(':').map(Number)
+  const guess = Date.UTC(year, month - 1, day, hour, minute, second)
+  const p = zonedParts(new Date(guess))
+  const asIfUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second)
+  return new Date(guess - (asIfUtc - guess))
 }
 
 function formatDate(date) {
-  return date.toLocaleString('en-US', {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: TIME_ZONE,
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit'
-  })
+  }).format(date)
 }
 
 function StatCard({ title, value, subtitle, icon, color, badge }) {

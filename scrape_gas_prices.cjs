@@ -6,18 +6,45 @@ const URL = 'https://www.gasbuddy.com/gasprices/british-columbia/richmond';
 const DATA_DIR = path.join(__dirname, 'data', 'richmond');
 const PUBLIC_DATA_DIR = path.join(__dirname, 'public', 'data', 'richmond');
 
+const TIME_ZONE = 'America/Vancouver';
+const RETENTION_DAYS = 60;
+
+const CAPTURE_TIME_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+});
+
+// Vancouver wall-clock time, DST-aware, independent of the machine timezone.
+function formatCaptureTime(date) {
+    const parts = CAPTURE_TIME_FORMATTER.formatToParts(date);
+    const p = Object.fromEntries(
+        parts.filter(part => part.type !== 'literal').map(part => [part.type, part.value])
+    );
+    return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+}
+
 function getCaptureTime() {
-    const now = new Date();
-    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
-    //const pst = new Date(utc - 8 * 60 * 60 * 1000);
-    const pst = new Date(utc - 7 * 60 * 60 * 1000);  // day light saving
-    const year = pst.getFullYear();
-    const month = String(pst.getMonth() + 1).padStart(2, '0');
-    const day = String(pst.getDate()).padStart(2, '0');
-    const hours = String(pst.getHours()).padStart(2, '0');
-    const minutes = String(pst.getMinutes()).padStart(2, '0');
-    const seconds = String(pst.getSeconds()).padStart(2, '0');
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+    return formatCaptureTime(new Date());
+}
+
+// Keep only rows within the retention window; the header and row order are preserved.
+function pruneOldRows(filePath, maxAgeDays) {
+    const lines = fs.readFileSync(filePath, 'utf-8').split(/\r?\n/);
+    const header = lines[0];
+    const cutoff = formatCaptureTime(new Date(Date.now() - maxAgeDays * 24 * 60 * 60 * 1000));
+    const rows = lines.slice(1).filter(line => line.trim());
+    const kept = rows.filter(line => {
+        const fields = line.split(',');
+        return fields[fields.length - 1].trim() >= cutoff;
+    });
+    fs.writeFileSync(filePath, `${header}\n${kept.map(row => `${row}\n`).join('')}`, 'utf-8');
+    return rows.length - kept.length;
 }
 
 async function main() {
@@ -144,9 +171,20 @@ async function main() {
             fs.appendFileSync(vendorsPublicPath, vendorLine, 'utf-8');
         }
         console.log(`Stations appended to: ${vendorsCsvPath}`);
+
+        for (const csvPath of [avgCsvPath, avgPublicPath, vendorsCsvPath, vendorsPublicPath]) {
+            const removed = pruneOldRows(csvPath, RETENTION_DAYS);
+            if (removed > 0) {
+                console.log(`Pruned ${removed} row(s) older than ${RETENTION_DAYS} days from: ${csvPath}`);
+            }
+        }
     }
     
     await browser.close();
 }
 
-main().catch(console.error);
+if (require.main === module) {
+    main().catch(console.error);
+}
+
+module.exports = { formatCaptureTime, getCaptureTime, pruneOldRows, RETENTION_DAYS };
